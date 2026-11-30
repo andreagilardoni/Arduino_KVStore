@@ -500,5 +500,4 @@ int migrate(void)
 	return rc;
 }
 
-#endif // (defined(ARDUINO_PORTENTA_H7_M7) || defined(ARDUINO_NICLA_VISION) \
-       // || defined(ARDUINO_OPTA) || defined(ARDUINO_GIGA)) && defined(ARDUINO_ARCH_ZEPHYR)
+#endif /* CONFIG_ARDUINO_KVSTORE_ZEPHYR && ZEPHYR_MIGRATE_TDBSTORE */
