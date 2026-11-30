@@ -28,7 +28,8 @@ ZephyrKVStore::ZephyrKVStore() {
 
 bool ZephyrKVStore::begin() {
 #if ZEPHYR_MIGRATE_TDBSTORE_AUTO
-	if (has_tdb_store() && migrate() != MIGRATE_OK) {
+	/* migrate() also resumes from a backup left by an interrupted run */
+	if (migrate() < 0) {
 		return false;
 	}
 #endif
