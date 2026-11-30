@@ -45,11 +45,13 @@ bool ZephyrKVStore::clear() {
 	// Zephyr settings do not provide a function to clear all settings present in the used
 	// backend, we make the assumption the backend is always nvs and clear that
 	void *storage;
-	if (settings_storage_get(&storage) == 0) {
-		nvs_clear((struct nvs_fs *)storage);
-		nvs_mount((struct nvs_fs *)storage);
+	if (settings_storage_get(&storage) != 0) {
+		return false;
 	}
-	return true;
+	if (nvs_clear((struct nvs_fs *)storage) != 0) {
+		return false;
+	}
+	return nvs_mount((struct nvs_fs *)storage) == 0;
 }
 
 typename KVStoreInterface::res_t ZephyrKVStore::remove(const key_t& key) {
@@ -62,11 +64,20 @@ typename KVStoreInterface::res_t ZephyrKVStore::putBytes(const key_t& key, const
 }
 
 typename KVStoreInterface::res_t ZephyrKVStore::getBytes(const key_t& key, uint8_t buf[], size_t maxLen) const {
-	return settings_load_one(key, buf, maxLen);
+	ssize_t rc = settings_load_one(key, buf, maxLen);
+
+	// settings_load_one() returns the stored length, which can be larger than the
+	// number of bytes copied into buf
+	if (rc > 0 && (size_t)rc > maxLen) {
+		rc = maxLen;
+	}
+	return rc;
 }
 
 size_t ZephyrKVStore::getBytesLength(const key_t& key) const {
-	return settings_get_val_len(key);
+	ssize_t len = settings_get_val_len(key);
+
+	return len > 0 ? len : 0;
 }
 
 bool ZephyrKVStore::exists(const key_t& key) const {
