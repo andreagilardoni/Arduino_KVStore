@@ -50,9 +50,12 @@ LOG_MODULE_DECLARE(sketch, LOG_LEVEL_INF);
 #define MIGRATE_SETTINGS_PREFIX ""
 #endif
 
-/* Largest value accepted; keep it well below the NVS sector size. */
+/*
+ * Largest value accepted; keep it well below the NVS sector size (4 KB).
+ * NETWORK_CONFIGS written by the Mbed cores is 252 bytes.
+ */
 #ifndef MIGRATE_MAX_VALUE_SIZE
-#define MIGRATE_MAX_VALUE_SIZE 256
+#define MIGRATE_MAX_VALUE_SIZE 1024
 #endif
 
 /* Mbed BlockDevice program/erase size; 0 = auto-detect / flash layout. */
@@ -422,6 +425,7 @@ int migrate(void)
 	/* A temp file means a backup was interrupted; TDBStore is intact. */
 	rc = fs_unlink(MIGRATE_BACKUP_TMP);
 	if (rc && rc != -ENOENT) {
+		LOG_ERR("can't access %s (%d)", MIGRATE_BACKUP_TMP, rc);
 		return rc;
 	}
 
@@ -436,6 +440,13 @@ int migrate(void)
 		rc = create_backup(MIGRATE_BACKUP_TMP);
 		tdbstore_ro_close(&store);
 		if (rc != 0) {
+			/*
+			 * The TDBStore is still intact: keep it rather than let
+			 * the settings backend format the partition.
+			 */
+			LOG_ERR("TDBStore backup to %s failed (%d), not migrating",
+				MIGRATE_BACKUP_TMP, rc);
+			(void)fs_unlink(MIGRATE_BACKUP_TMP);
 			return rc;
 		}
 
