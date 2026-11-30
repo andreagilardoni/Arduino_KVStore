@@ -445,7 +445,12 @@ int tdbstore_ro_foreach(const struct tdbstore_ro *s, const char *prefix,
 		if (rc) {
 			return rc;
 		}
-		if (off == s->master_offset || (rec.flags & TDB_DELETE_FLAG)) {
+		/*
+		 * Skip the master record: Mbed's garbage collection also copies
+		 * it to the new area as an ordinary record.
+		 */
+		if (off == s->master_offset || (rec.flags & TDB_DELETE_FLAG) ||
+		    key_eq(&rec, TDB_MASTER_KEY, TDB_MASTER_KEY_LEN)) {
 			continue;
 		}
 		if (plen && (rec.key_size < plen ||
